@@ -1,0 +1,12 @@
+{
+  "name": "dotfiles",
+  "owner": {"name": "dotfiles owner"},
+  "metadata": {"description": "Local marketplace of this dotfiles checkout. It is added by path and is not published."},
+  "plugins": [
+    {
+      "name": "sstack",
+      "source": "./",
+      "description": "The owner's rule system for coding agents, on top of pstack."
+    }
+  ]
+}

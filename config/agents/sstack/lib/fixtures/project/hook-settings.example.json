@@ -1,0 +1,11 @@
+{
+  "_note": "Fixture. It shows what a project's hook settings hold once its hooks call the runner; no session loads this file.",
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "python3 ~/.dotfiles/config/agents/sstack/lib/sstack_run.py run command --layer <project>/rules/layer.json", "timeout": 5}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 ~/.dotfiles/config/agents/sstack/lib/sstack_run.py run reply --layer <project>/rules/layer.json", "timeout": 10}]}
+    ]
+  }
+}

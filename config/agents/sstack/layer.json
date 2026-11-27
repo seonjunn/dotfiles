@@ -1,0 +1,37 @@
+{
+  "layer": "core",
+  "roots": ["skills", "..", "../skills", "../../.."],
+  "always_loaded": [
+    {"path": "~/.claude/CLAUDE.md", "max_bytes": 8192}
+  ],
+  "doc_max_bytes": 16384,
+  "generic_names": ["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "SKILL.md", "layer.json", "plugin.json", "marketplace.json", "~/.claude/rules/host.md"],
+  "principles": [
+    "skills/principle-keep-the-objective/SKILL.md",
+    "skills/principle-approval-is-per-target/SKILL.md",
+    "skills/principle-state-lives-in-files/SKILL.md",
+    "skills/principle-warn-before-shared-state/SKILL.md"
+  ],
+  "mode": "skills/seonjun-mode/SKILL.md",
+  "playbooks": [
+    "skills/seonjun-mode/playbooks/correction.md",
+    "skills/seonjun-mode/playbooks/rule-change.md",
+    "skills/seonjun-mode/playbooks/handoff.md",
+    "skills/seonjun-mode/playbooks/verify-report.md",
+    "skills/seonjun-mode/playbooks/background-work.md",
+    "skills/seonjun-mode/playbooks/compaction.md"
+  ],
+  "enforcers": "enforcers.md",
+  "check_dir": "checks",
+  "checks": {
+    "command": ["checks/shell.py:shell_edit", "checks/shell.py:named_staging"],
+    "reply": [
+      {"fn": "checks/reply.py:tldr_summarizes_body", "defer": true},
+      {"fn": "checks/reply.py:label_keeps_decision", "sessions": ["coordinator"]},
+      {"fn": "checks/reply.py:no_commit_hash", "defer": true}
+    ],
+    "launch": ["checks/brief.py:done_when"]
+  },
+  "components": ["components/pstack.json"],
+  "history": "external: private (the owner's infra repository); quotes and incidents are not public"
+}

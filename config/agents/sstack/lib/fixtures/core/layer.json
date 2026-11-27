@@ -1,0 +1,12 @@
+{
+  "layer": "core-fixture",
+  "enforcers": "enforcers.md",
+  "check_dir": "checks",
+  "checks": {
+    "command": ["checks/shell.py:shell_edit"],
+    "reply": [
+      {"fn": "checks/reply.py:tldr_summarizes_body", "defer": true},
+      {"fn": "checks/reply.py:label_keeps_decision", "sessions": ["coordinator"]}
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "sstack",
+  "version": "0.1.0",
+  "description": "The owner's rule system for coding agents, on top of pstack: one mode skill with its playbooks, the owner's principle leaves, and the core layer's enforcers table and manifest.",
+  "keywords": ["sstack", "seonjun-mode", "principles", "rules", "enforcers"]
+}

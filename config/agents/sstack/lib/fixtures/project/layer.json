@@ -1,0 +1,16 @@
+{
+  "layer": "project-fixture",
+  "extends": ["../core/layer.json"],
+  "enforcers": "enforcers.md",
+  "check_dir": "checks",
+  "settings": {"label_registry": "labels.json"},
+  "checks": {
+    "command": ["checks/github.py:no_reviewer"],
+    "launch": ["checks/brief.py:korean_summary"]
+  },
+  "wiring": {
+    "command": ["hook-settings.example.json"],
+    "reply": ["hook-settings.example.json"],
+    "launch": [{"file": "launcher.example.sh", "calls": "sstack_run.py run launch"}]
+  }
+}

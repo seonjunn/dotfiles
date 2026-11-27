@@ -1,0 +1,96 @@
+{
+  "component": "pstack",
+  "what": "sstack runs on top of pstack: where the sstack mode is silent, pstack's poteto-mode and its playbooks apply; where they differ, sstack wins. This file pins the pstack version sstack was compared with and lists the parts sstack adopts and the parts it overrides. A new pstack version is compared with these lists before it is used; the layer checker warns when an installed version differs from `pinned` and fails when the pinned version lacks a listed path.",
+  "source": "https://github.com/cursor/plugins/tree/main/pstack",
+  "pinned": "0.15.36",
+  "installed_in": ["~/.claude/plugins/cache/*/pstack"],
+  "compared": "2026-11-27, against 0.15.36; the comparison record is kept in the first adopting project's private notes (a design report on the owner's rules against pstack's structure)",
+  "on_a_new_version": [
+    "Read the new version's poteto-mode SKILL.md and each path under `adopted` and `overridden`: diff them against the pinned version.",
+    "For an adopted part that changed: decide whether sstack still uses it unchanged; if not, move it to `overridden` with the reason, and say so in the sstack mode.",
+    "For an overridden part that changed: check that the reason still holds and that the sstack text still names the right pstack rule.",
+    "Look for new parts that touch what sstack overrides (asking the owner, outward actions, delegation, review and PR flow, labels).",
+    "Then set `pinned` and `compared`, and update every path that names the old version (a project's job contract may name the versioned path)."
+  ],
+  "adopted": [
+    {"part": "poteto-mode", "path": "skills/poteto-mode/SKILL.md", "use": "the default wherever the sstack mode is silent"},
+    {"part": "playbook feature", "path": "skills/poteto-mode/playbooks/feature.md", "use": "implementation beyond a few lines, without the playbook's last step (opening a PR)"},
+    {"part": "playbook bug-fix", "path": "skills/poteto-mode/playbooks/bug-fix.md", "use": "the same, for a bug fix"},
+    {"part": "playbook refactoring", "path": "skills/poteto-mode/playbooks/refactoring.md", "use": "the same, for a refactoring"},
+    {"part": "playbook perf-issue", "path": "skills/poteto-mode/playbooks/perf-issue.md", "use": "the same, for a performance problem; the owner's experiment-rigor skill sets how a number is measured"},
+    {"part": "playbook hillclimb", "path": "skills/poteto-mode/playbooks/hillclimb.md", "use": "the same, for a hillclimb"},
+    {"part": "playbook investigation", "path": "skills/poteto-mode/playbooks/investigation.md", "use": "an unknown cause"},
+    {"part": "principle Prove It Works", "path": "skills/principle-prove-it-works/SKILL.md", "use": "by name, unchanged"},
+    {"part": "principle Explain the Number", "path": "skills/principle-explain-the-number/SKILL.md", "use": "by name, unchanged"},
+    {"part": "principle Encode Lessons in Structure", "path": "skills/principle-encode-lessons-in-structure/SKILL.md", "use": "by name, unchanged; the sstack rule-change playbook and the check framework are its form here"},
+    {"part": "principle Attack the Premise", "path": "skills/principle-attack-the-premise/SKILL.md", "use": "by name, unchanged"},
+    {"part": "principle Build the Lever", "path": "skills/principle-build-the-lever/SKILL.md", "use": "by name, unchanged"},
+    {"part": "principle Guard the Context Window", "path": "skills/principle-guard-the-context-window/SKILL.md", "use": "by name, unchanged"},
+    {"part": "principle Sequence Work into Verifiable Units", "path": "skills/principle-sequence-verifiable-units/SKILL.md", "use": "by name, with the owner's addition: a unit ends when its acceptance criteria pass; optional cleanup is the next unit"},
+    {"part": "principle Laziness Protocol", "path": "skills/principle-laziness-protocol/SKILL.md", "use": "by name, with the owner's addition: before adding a name, version, PR or mechanism, say what breaks without it"},
+    {"part": "principle Subtract Before You Add", "path": "skills/principle-subtract-before-you-add/SKILL.md", "use": "by name, with the same addition"},
+    {"part": "principle Fix Root Causes", "path": "skills/principle-fix-root-causes/SKILL.md", "use": "by name, with the owner's addition: a tool that falls short is changed, or its owner is asked, instead of being worked around"},
+    {"part": "skills run by role", "path": "skills/how/SKILL.md", "use": "how, why, reflect, arena, swarm, architect, interrogate: used as written; the model of each role starts from the owner's pstack model rule file and is adjusted to the task"},
+    {"part": "skill why", "path": "skills/why/SKILL.md", "use": "see skills run by role"},
+    {"part": "skill reflect", "path": "skills/reflect/SKILL.md", "use": "see skills run by role"},
+    {"part": "skill arena", "path": "skills/arena/SKILL.md", "use": "see skills run by role"},
+    {"part": "skill swarm", "path": "skills/swarm/SKILL.md", "use": "see skills run by role"},
+    {"part": "skill architect", "path": "skills/architect/SKILL.md", "use": "see skills run by role"},
+    {"part": "skill interrogate", "path": "skills/interrogate/SKILL.md", "use": "see skills run by role"}
+  ],
+  "overridden": [
+    {
+      "part": "opening a PR at the end of every playbook",
+      "path": "skills/poteto-mode/playbooks/opening-a-pr.md",
+      "pstack": "every playbook ends by opening a PR, ready and never a draft",
+      "sstack": "a playbook is followed without its last step: a push, a PR and any post happen only on the owner's request for that one",
+      "why": "pstack does not fit this setting: the PR is not the end of the work here. An authorization never carries forward, and a project may route every outward action through an approval channel.",
+      "where": "skills/seonjun-mode/SKILL.md (routing: implementation or bug fix), skills/principle-approval-is-per-target/SKILL.md"
+    },
+    {
+      "part": "review and PR flow (stacked narrow PRs, force push, agent verifier, automatic merge)",
+      "path": "skills/poteto-mode/playbooks/shipping.md",
+      "pstack": "five narrow PRs over one large one, a stack whose PRs target the parent branch, rebase and force-with-lease, a verifier agent's verdict lands the PR",
+      "sstack": "the project's team convention decides: where the reviewer is a person, stacked work stays local, a pushed branch is not force pushed, and the reviewer merges",
+      "why": "pstack does not fit this setting: its flow assumes an agent verifier and automatic merge; with a small team of human reviewers, the order of a stack and many PRs are the reviewer's load.",
+      "where": "the project layer's GitHub rules; skills/seonjun-mode/SKILL.md (Always pause: merging a PR)"
+    },
+    {
+      "part": "delegation to in-session subagents with polling by the coordinator",
+      "path": "skills/poteto-mode/playbooks/orchestrate.md",
+      "pstack": "work is delegated to subagents of the same session",
+      "sstack": "a project may delegate through its own launchers instead (headless jobs on other accounts, a brief file, an end marker, a status tool); pstack skills that need subagents then run inside a job, not in the coordinating session",
+      "why": "pstack does not fit this setting: account limits and jobs that cross accounts are conditions pstack does not assume. What is kept from this playbook: each kickoff names the evidence that proves the work done, and a report that becomes evidence gets a verifier that did not write it.",
+      "where": "skills/seonjun-mode/SKILL.md (Subagents), skills/seonjun-mode/playbooks/verify-report.md, the project layer's job contract"
+    },
+    {
+      "part": "Never Block on the Human",
+      "path": "skills/principle-never-block-on-the-human/SKILL.md",
+      "pstack": "do not stop for the human; proceed and report",
+      "sstack": "the same for reversible work inside the checkout; the list of what pauses is wider, and an external action (chat, ticket, issue, PR, comment) never proceeds without the owner's word for that one",
+      "why": "both hold: the difference is which actions count as irreversible for this owner (a deletion taken from a question, and posts to teammates, each went wrong once).",
+      "where": "skills/seonjun-mode/SKILL.md (pstack rules used differently; Autonomy)"
+    },
+    {
+      "part": "no shorthand token for the human to type back",
+      "path": "skills/poteto-mode/SKILL.md",
+      "pstack": "a question to the human does not hand them a token to type back",
+      "sstack": "every open decision has a label and the owner answers by it",
+      "why": "both hold: the owner chose labels to answer briefly; the cost comes from the number of open decisions, which the mode limits by asking only what the owner alone can answer.",
+      "where": "skills/seonjun-mode/SKILL.md (pstack rules used differently), the global rule file"
+    },
+    {
+      "part": "raising a role's model up to max for the hardest work",
+      "path": "skills/poteto-mode/SKILL.md",
+      "pstack": "one model line per role; raise it one step, up to max, for the hardest or subtlest work",
+      "sstack": "model and effort are chosen per task by its kind; effort max only when the owner asks for it on that task; a level is raised mid-task only after two discriminating experiments failed to narrow a reproduced problem",
+      "why": "both hold: the owner's side is more sparing because of account limits.",
+      "where": "skills/seonjun-mode/SKILL.md (Subagents)"
+    }
+  ],
+  "not_used": [
+    {"part": "automate-me (a mode generated from transcripts)", "why": "the owner's rules keep agent session contents out of what is read without asking"},
+    {"part": "Conventional Commits titles, draftless PRs, stacked PRs, automatic merge", "why": "a project's team convention comes first"},
+    {"part": "naming a principle in every reply", "why": "it lengthens the owner's reply format; principles are named when something is pointed out"}
+  ]
+}

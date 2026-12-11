@@ -13,7 +13,8 @@
 #   -n N, -l      resume picker: list N recent sessions, or print the list
 #   Other options and prompts go to Codex unchanged; execution defaults to --yolo.
 #
-# Each profile's sessions/ must link to the shared directory; this script only reads.
+# Each profile's sessions/ must link to ~/.ccs/codex-shared/sessions, which the picker lists
+# (CODEX_SHARED_SESSIONS overrides it); this script only reads.
 set -euo pipefail
 
 usage() {
@@ -89,7 +90,10 @@ for arg in "${codex_args[@]}"; do
 	esac
 done
 
-SESSIONS="${CODEX_SHARED_SESSIONS:-$HOME/.codex/sessions}"
+# The directory the profiles' sessions/ links point at. ~/.codex/sessions was the default until
+# 2026-12: it stopped receiving rollouts when the profiles moved to the shared directory, so the
+# picker missed every thread made since (its older threads were already copied here).
+SESSIONS="${CODEX_SHARED_SESSIONS:-$HOME/.ccs/codex-shared/sessions}"
 PROFILES="$HOME/.ccs/codex-profiles.yaml"
 
 # account_id -> profile name, for the "made by" column.

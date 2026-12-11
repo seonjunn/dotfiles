@@ -61,15 +61,8 @@ in
       };
       Install.WantedBy = [ "default.target" ];
     };
-    theme-switcher = {
-      Unit = { Description = "Time-based theme switcher"; After = [ "graphical-session.target" ]; };
-      Service = { Type = "oneshot"; ExecStart = "${config.home.profileDirectory}/bin/theme-switcher auto"; };
-    };
-  };
-  config.systemd.user.timers.theme-switcher = {
-    Unit.Description = "Time-based theme switcher, every 3 minutes";
-    Timer = { OnBootSec = "1m"; OnUnitActiveSec = "3m"; Persistent = true; };
-    Install.WantedBy = [ "timers.target" ];
+    # no theme-switcher timer: the theme changes only by hand ($mod+Shift+t); the time-based timer
+    # overwrote the manual toggle every 3 minutes (removed 2026-12-11)
   };
 
   # desktop scripts go into the profile with the other commands (scripts.nix); live: run from the checkout

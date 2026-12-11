@@ -69,7 +69,7 @@ exec_always --no-startup-id ~/.config/i3/xmodmap-guard
 exec_always --no-startup-id nitrogen --restore
 
 # automatic theme switcher (light / dark)
-exec_always --no-startup-id ~/.nix-profile/bin/theme-switcher auto
+exec_always --no-startup-id ~/.nix-profile/bin/theme-switcher restore
 bindsym $mod+Shift+t exec --no-startup-id ~/.nix-profile/bin/theme-switcher toggle
 bindsym $mod+t exec --no-startup-id ~/.nix-profile/bin/rofi-launch notif
 # rofi runs as a normal window (so i3 keeps seeing mod+space / mod+t); keep it floating + centered

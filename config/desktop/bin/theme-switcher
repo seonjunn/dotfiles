@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-theme-switcher: Automated and manual light/dark theme switcher for Linux / i3wm
+theme-switcher: manual light/dark theme switcher for Linux / i3wm
 Works with FreeDesktop xdg-desktop-portal, GNOME/GTK, Kitty terminal, and custom hooks.
+Manual only: nothing switches by time of day (dropped 2026-12-11, the timer kept overwriting the
+manual toggle). `restore` re-applies the last chosen theme, e.g. when i3 starts.
 """
 
 import sys
 import os
 import json
-import math
 import datetime
 import subprocess
 import shutil
@@ -20,16 +21,6 @@ STATE_FILE = CONFIG_DIR / "state.json"
 HOOKS_DIR = CONFIG_DIR / "hooks.d"
 
 DEFAULT_CONFIG = {
-    "mode": "solar",
-    "coordinates": {
-        "latitude": 37.5665,
-        "longitude": 126.9780,
-        "description": "Seoul, South Korea"
-    },
-    "schedule": {
-        "light_start": "06:30",
-        "dark_start": "18:30"
-    },
     "themes": {
         "dark": {
             "color_scheme": "prefer-dark",
@@ -90,73 +81,6 @@ def save_state(current_theme):
             }, f, indent=2)
     except Exception as e:
         print(f"Warning: Failed to save state: {e}", file=sys.stderr)
-
-def calculate_solar_times(lat, lon, date=None):
-    if date is None:
-        date = datetime.date.today()
-    N = date.timetuple().tm_yday
-    lng_hour = lon / 15.0
-
-    results = {}
-    for is_rise in (True, False):
-        offset = 6.0 if is_rise else 18.0
-        t = N + ((offset - lng_hour) / 24.0)
-        M = (0.9856 * t) - 3.289
-        L = (M + (1.916 * math.sin(math.radians(M))) + (0.020 * math.sin(math.radians(2 * M))) + 282.634) % 360
-        RA = math.degrees(math.atan(0.91764 * math.tan(math.radians(L)))) % 360
-        Lquadrant = math.floor(L / 90.0) * 90.0
-        RAquadrant = math.floor(RA / 90.0) * 90.0
-        RA = (RA + (Lquadrant - RAquadrant)) / 15.0
-
-        sinDec = 0.39782 * math.sin(math.radians(L))
-        cosDec = math.cos(math.asin(sinDec))
-
-        cosH = (math.cos(math.radians(90.833)) - (sinDec * math.sin(math.radians(lat)))) / (cosDec * math.cos(math.radians(lat)))
-        if cosH > 1.0 or cosH < -1.0:
-            return None, None
-
-        H = (360.0 - math.degrees(math.acos(cosH))) if is_rise else math.degrees(math.acos(cosH))
-        H = H / 15.0
-        T = H + RA - (0.06571 * t) - 6.622
-        UT = (T - lng_hour) % 24.0
-        results['rise' if is_rise else 'set'] = UT
-
-    now_local = datetime.datetime.now().astimezone()
-    tz_offset_hours = now_local.utcoffset().total_seconds() / 3600.0
-
-    local_rise_h = (results['rise'] + tz_offset_hours) % 24.0
-    local_set_h = (results['set'] + tz_offset_hours) % 24.0
-
-    t_rise = datetime.time(int(local_rise_h), int((local_rise_h % 1) * 60))
-    t_set = datetime.time(int(local_set_h), int((local_set_h % 1) * 60))
-    return t_rise, t_set
-
-def get_target_theme(config):
-    mode = config.get("mode", "solar")
-    now = datetime.datetime.now().time()
-    
-    if mode == "solar":
-        coords = config.get("coordinates", {})
-        lat = coords.get("latitude", 37.5665)
-        lon = coords.get("longitude", 126.9780)
-        t_rise, t_set = calculate_solar_times(lat, lon)
-        if t_rise and t_set:
-            if t_rise <= t_set:
-                is_light = (t_rise <= now < t_set)
-            else:
-                is_light = not (t_set <= now < t_rise)
-            return "light" if is_light else "dark", {"sunrise": t_rise.strftime("%H:%M"), "sunset": t_set.strftime("%H:%M")}
-    
-    # Schedule fallback or explicit schedule mode
-    sched = config.get("schedule", {})
-    l_str = sched.get("light_start", "06:30")
-    d_str = sched.get("dark_start", "18:30")
-    now_str = now.strftime("%H:%M")
-    if l_str <= d_str:
-        is_light = (l_str <= now_str < d_str)
-    else:
-        is_light = not (d_str <= now_str < l_str)
-    return "light" if is_light else "dark", {"light_start": l_str, "dark_start": d_str}
 
 def apply_theme(target_theme, config, force=False):
     state = load_state()
@@ -239,37 +163,35 @@ def apply_theme(target_theme, config, force=False):
     save_state(target_theme)
     return True
 
-def cmd_auto(args, config):
-    target, info = get_target_theme(config)
-    changed = apply_theme(target, config, force=args.force)
-    if changed:
-        print(f"Theme switched to: {target} ({info})")
-    else:
-        if args.verbose:
-            print(f"Theme already at {target} ({info})")
-
-def cmd_set(args, config):
-    target = args.theme
-    apply_theme(target, config, force=True)
-    print(f"Theme set to: {target}")
-
-def cmd_toggle(args, config):
-    state = load_state()
-    current = state.get("current")
+def current_theme():
+    current = load_state().get("current")
     if not current:
         try:
             res = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"], capture_output=True, text=True)
             current = "dark" if "dark" in res.stdout else "light"
         except Exception:
             current = "dark"
+    return current
+
+def cmd_set(args, config):
+    target = args.theme
+    apply_theme(target, config, force=True)
+    print(f"Theme set to: {target}")
+
+def cmd_restore(args, config):
+    target = current_theme()
+    apply_theme(target, config, force=True)
+    print(f"Theme restored: {target}")
+
+def cmd_toggle(args, config):
+    current = current_theme()
     new_theme = "light" if current == "dark" else "dark"
     apply_theme(new_theme, config, force=True)
     print(f"Toggled theme: {current} -> {new_theme}")
 
 def cmd_status(args, config):
     state = load_state()
-    target, info = get_target_theme(config)
-    
+
     # Check portal color-scheme
     portal_val = "Unknown"
     try:
@@ -305,15 +227,6 @@ def cmd_status(args, config):
     print("=== theme-switcher status ===")
     print(f"Current local time:        {now.strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"Active recorded theme:     {state.get('current', 'None')}")
-    print(f"Target theme for this hour: {target}")
-    print(f"Configured mode:           {config.get('mode', 'solar')}")
-    if config.get("mode") == "solar":
-        print(f"Coordinates:               {config.get('coordinates', {}).get('description', '')} ({config.get('coordinates', {}).get('latitude')}, {config.get('coordinates', {}).get('longitude')})")
-        print(f"Sunrise today:             {info.get('sunrise', 'N/A')}")
-        print(f"Sunset today:              {info.get('sunset', 'N/A')}")
-    else:
-        print(f"Light starts at:           {info.get('light_start', 'N/A')}")
-        print(f"Dark starts at:            {info.get('dark_start', 'N/A')}")
     print("--- System Integration Status ---")
     print(f"Portal color-scheme:       {portal_val}")
     print(f"GSettings color-scheme:    {gsettings_scheme}")
@@ -323,30 +236,20 @@ def main():
     parser = argparse.ArgumentParser(description="Linux / i3 light and dark theme switcher")
     subparsers = parser.add_subparsers(dest="subcommand")
 
-    auto_p = subparsers.add_parser("auto", help="Automatically switch theme based on time")
-    auto_p.add_argument("-f", "--force", action="store_true", help="Force re-apply even if state has not changed")
-    auto_p.add_argument("-v", "--verbose", action="store_true", help="Print details even when unchanged")
-
     set_p = subparsers.add_parser("set", help="Manually set theme (light or dark)")
     set_p.add_argument("theme", choices=["light", "dark"], help="Theme to set")
 
     subparsers.add_parser("light", help="Shortcut to set light theme")
     subparsers.add_parser("dark", help="Shortcut to set dark theme")
     subparsers.add_parser("toggle", help="Toggle between light and dark themes")
-    subparsers.add_parser("status", help="Show current status and schedule")
+    subparsers.add_parser("restore", help="Re-apply the last chosen theme (e.g. at i3 start)")
+    subparsers.add_parser("status", help="Show current status")
 
     args = parser.parse_args()
     config = load_config()
 
-    if args.subcommand == "auto" or args.subcommand is None:
-        if args.subcommand is None:
-            # default action is auto
-            class DummyArgs:
-                force = False
-                verbose = False
-            cmd_auto(DummyArgs(), config)
-        else:
-            cmd_auto(args, config)
+    if args.subcommand == "restore":
+        cmd_restore(args, config)
     elif args.subcommand == "set":
         cmd_set(args, config)
     elif args.subcommand == "light":
@@ -357,7 +260,7 @@ def main():
         cmd_set(args, config)
     elif args.subcommand == "toggle":
         cmd_toggle(args, config)
-    elif args.subcommand == "status":
+    elif args.subcommand in ("status", None):
         cmd_status(args, config)
 
 if __name__ == "__main__":

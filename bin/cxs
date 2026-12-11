@@ -82,19 +82,113 @@ while [ $# -gt 0 ]; do
 	*) codex_args+=("$1"); shift ;;
 	esac
 done
-# A direct id or Codex's own --last/--all selection needs no shared picker.
-for arg in "${codex_args[@]}"; do
-	case "$arg" in
-	--last | --all | [0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-*)
-		if [ "$list_only" = 0 ]; then run_codex resume "${yolo_args[@]}" "${codex_args[@]}"; fi ;;
-	esac
-done
-
 # The directory the profiles' sessions/ links point at. ~/.codex/sessions was the default until
 # 2026-12: it stopped receiving rollouts when the profiles moved to the shared directory, so the
 # picker missed every thread made since (its older threads were already copied here).
 SESSIONS="${CODEX_SHARED_SESSIONS:-$HOME/.ccs/codex-shared/sessions}"
+LOCKS="$(dirname "$SESSIONS")/thread-writer-locks"
 PROFILES="$HOME/.ccs/codex-profiles.yaml"
+
+# Each profile runs its own Codex app-server, a daemon under the user's service manager that
+# outlives the TUI: Ctrl-C closes the screen, not the server. The server keeps a writer lock
+# (thread-writer-locks/<id>.lock) on every thread it loaded, subagents included, so resuming that
+# thread from another profile fails with "This conversation is open in another app" and no
+# hint which process holds it. This finds the holders and offers to stop them.
+
+# Pids holding a file open.
+lock_holders() {
+	if [ -d /proc/self/fd ]; then
+		# One find over every fd; a readlink per fd took tens of seconds on a busy host.
+		find /proc/[0-9]*/fd -maxdepth 1 -lname "$1" -printf '%h\n' 2>/dev/null |
+			sed 's#^/proc/\([0-9]*\)/fd$#\1#' | sort -u
+	elif command -v lsof >/dev/null; then
+		lsof -t -- "$1" 2>/dev/null | sort -u
+	fi
+}
+
+# The ccsx profile a Codex process runs as: its binary sits under codex-instances/<profile>/.
+# A child that inherited the fd (a helper, a shell a tool ran) counts as its nearest such ancestor.
+proc_profile() {
+	local pid="$1" name hops=0
+	while [ -n "$pid" ] && [ "$pid" -gt 1 ] && [ "$hops" -lt 8 ]; do
+		name=$(ps -o args= -p "$pid" 2>/dev/null | sed -n 's#.*/\.ccs/codex-instances/\([^/]*\)/.*#\1#p')
+		[ -n "$name" ] && { echo "$name"; return; }
+		pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+		hops=$((hops + 1))
+	done
+}
+
+check_locks() {
+	local id="$1" me ids f pid lock owner_profile answer
+	[ -d "$LOCKS" ] || return 0
+	me="${profile:-${CCS_CODEX_PROFILE:-}}"
+	if [ -z "$me" ] && [ -r "$PROFILES" ] && command -v yq >/dev/null; then
+		me=$(yq -r '.default // ""' "$PROFILES" 2>/dev/null || true)
+	fi
+	# The thread and the subagents it spawned; their ids sit in each rollout's first line.
+	ids=("$id")
+	# Only the first line: later lines quote ids in plain text (a chat about this very thread).
+	while IFS= read -r f; do
+		case "$f" in *"$id.jsonl") continue ;; esac
+		head -n 1 "$f" | grep -q -F "\"$id\"" || continue
+		ids+=("$(head -n 1 "$f" | jq -r '.payload.id // empty' 2>/dev/null)")
+	done < <(find -L "$SESSIONS" -type f -name 'rollout-*.jsonl' 2>/dev/null)
+
+	declare -A foreign=()
+	for f in "${ids[@]}"; do
+		lock="$LOCKS/$f.lock"
+		[ -n "$f" ] && [ -e "$lock" ] || continue
+		# Holders are matched by the path their fd resolves to.
+		for pid in $(lock_holders "$(readlink -f "$lock")"); do
+			owner_profile=$(proc_profile "$pid")
+			[ -n "$me" ] && [ "$owner_profile" = "$me" ] && continue
+			foreign[$pid]="${owner_profile:-unknown}"
+		done
+	done
+	[ ${#foreign[@]} -gt 0 ] || return 0
+
+	echo "cxs: thread $id (or a subagent of it) is held by another profile's Codex server:" >&2
+	for pid in "${!foreign[@]}"; do
+		printf '  pid %s  profile %s  (%s\n' "$pid" "${foreign[$pid]}" \
+			"$(ps -o args= -p "$pid" | cut -c1-60))" >&2
+	done
+	echo 'Stopping it ends every session of that profile; their rollouts stay on disk and resume later.' >&2
+	if [ ! -t 0 ]; then echo 'cxs: not a terminal; stop it by hand and retry.' >&2; exit 1; fi
+	read -r -p 'Stop that server now? [y/N] ' answer
+	case "$answer" in y | Y | yes) ;; *) echo 'cxs: left running; resume will fail while it holds the lock.' >&2; exit 1 ;; esac
+
+	local targets=() parent
+	for pid in "${!foreign[@]}"; do
+		targets+=("$pid" $(pgrep -P "$pid" || true))
+		# The supervising "app-server daemon" would otherwise start a new server.
+		parent=$(ps -o ppid= -p "$pid" | tr -d ' ')
+		case "$(ps -o args= -p "$parent" 2>/dev/null)" in *'app-server daemon'*) targets+=("$parent") ;; esac
+	done
+	read -r -a targets <<<"$(printf '%s\n' "${targets[@]}" | sort -un | tr '\n' ' ')"
+	kill -TERM "${targets[@]}" 2>/dev/null || true
+	for _ in $(seq 20); do
+		kill -0 "${targets[@]}" 2>/dev/null || break
+		sleep 0.5
+	done
+	if kill -0 "${targets[@]}" 2>/dev/null; then
+		echo "cxs: still running after 10 s: ${targets[*]}" >&2
+		exit 1
+	fi
+	echo "cxs: stopped ${targets[*]}" >&2
+}
+
+# A direct id or Codex's own --last/--all selection needs no shared picker.
+for arg in "${codex_args[@]}"; do
+	case "$arg" in
+	--last | --all)
+		if [ "$list_only" = 0 ]; then run_codex resume "${yolo_args[@]}" "${codex_args[@]}"; fi ;;
+	[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-*)
+		if [ "$list_only" = 0 ]; then
+			check_locks "$arg"
+			run_codex resume "${yolo_args[@]}" "${codex_args[@]}"
+		fi ;;
+	esac
+done
 
 # account_id -> profile name, for the "made by" column.
 declare -A owner=()
@@ -160,4 +254,5 @@ line=$(list_sessions | fzf --ansi --delimiter='\t' --with-nth=2 --no-sort \
 [ -n "$line" ] || exit 0
 id="${line%%$'\t'*}"
 
+check_locks "$id"
 run_codex resume "${yolo_args[@]}" "$id" "${codex_args[@]}"

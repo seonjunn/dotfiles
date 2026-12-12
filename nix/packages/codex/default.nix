@@ -28,7 +28,7 @@ buildNpmPackage {
   version = manifest.dependencies."@openai/codex";
   src = lib.cleanSource ./.;
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-kIsNlPjdb7QENuW+tfnjmyPsR7IFUgrsmjWpJBKKdSo=";
+  npmDepsHash = "sha256-buy9dkqv25LjU/4Kaz5/Epi7YaTs4Y1RgBsPc6Xx8Vc=";
   npmFlags = [ "--ignore-scripts" ];
   dontNpmBuild = true;
   nativeBuildInputs = [ makeWrapper ];

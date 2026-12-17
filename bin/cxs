@@ -82,11 +82,22 @@ while [ $# -gt 0 ]; do
 	*) codex_args+=("$1"); shift ;;
 	esac
 done
-# The directory the profiles' sessions/ links point at. ~/.codex/sessions was the default until
-# 2026-12: it stopped receiving rollouts when the profiles moved to the shared directory, so the
-# picker missed every thread made since (its older threads were already copied here).
-SESSIONS="${CODEX_SHARED_SESSIONS:-$HOME/.ccs/codex-shared/sessions}"
-LOCKS="$(dirname "$SESSIONS")/thread-writer-locks"
+# The directory the profiles' sessions/ links point at, read from the links: it differs per machine
+# (leblanc ~/.ccs/codex-shared/sessions, the calico container ~/.codex/sessions). A fixed default
+# once read a directory that no longer received rollouts and missed every newer thread.
+SESSIONS="${CODEX_SHARED_SESSIONS:-}"
+if [ -z "$SESSIONS" ]; then
+	for d in "$HOME"/.ccs/codex-instances/*/sessions; do
+		[ -d "$d" ] && { SESSIONS=$(readlink -f "$d"); break; }
+	done
+fi
+SESSIONS="${SESSIONS:-$HOME/.codex/sessions}"
+# Writer locks: one directory shared by the profiles on leblanc, one per profile on calico; check all.
+lock_dirs=()
+while IFS= read -r d; do lock_dirs+=("$d"); done < <(
+	for d in "$(dirname "$SESSIONS")/thread-writer-locks" "$HOME"/.ccs/codex-instances/*/thread-writer-locks; do
+		[ -d "$d" ] && readlink -f "$d"
+	done | sort -u)
 PROFILES="$HOME/.ccs/codex-profiles.yaml"
 
 # Each profile runs its own Codex app-server, a daemon under the user's service manager that
@@ -120,7 +131,7 @@ proc_profile() {
 
 check_locks() {
 	local id="$1" me ids f pid lock owner_profile answer
-	[ -d "$LOCKS" ] || return 0
+	[ ${#lock_dirs[@]} -gt 0 ] || return 0
 	me="${profile:-${CCS_CODEX_PROFILE:-}}"
 	if [ -z "$me" ] && [ -r "$PROFILES" ] && command -v yq >/dev/null; then
 		me=$(yq -r '.default // ""' "$PROFILES" 2>/dev/null || true)
@@ -128,21 +139,26 @@ check_locks() {
 	# The thread and the subagents it spawned; their ids sit in each rollout's first line.
 	ids=("$id")
 	# Only the first line: later lines quote ids in plain text (a chat about this very thread).
+	# One awk over every rollout; a process per file took seconds with ~1300 rollouts.
 	while IFS= read -r f; do
 		case "$f" in *"$id.jsonl") continue ;; esac
-		head -n 1 "$f" | grep -q -F "\"$id\"" || continue
 		ids+=("$(head -n 1 "$f" | jq -r '.payload.id // empty' 2>/dev/null)")
-	done < <(find -L "$SESSIONS" -type f -name 'rollout-*.jsonl' 2>/dev/null)
+	done < <(find -L "$SESSIONS" -type f -name 'rollout-*.jsonl' -exec \
+		awk -v q="\"$id\"" 'FNR == 1 { if (index($0, q)) print FILENAME; nextfile }' {} + 2>/dev/null)
 
 	declare -A foreign=()
+	local dir
 	for f in "${ids[@]}"; do
-		lock="$LOCKS/$f.lock"
-		[ -n "$f" ] && [ -e "$lock" ] || continue
-		# Holders are matched by the path their fd resolves to.
-		for pid in $(lock_holders "$(readlink -f "$lock")"); do
-			owner_profile=$(proc_profile "$pid")
-			[ -n "$me" ] && [ "$owner_profile" = "$me" ] && continue
-			foreign[$pid]="${owner_profile:-unknown}"
+		[ -n "$f" ] || continue
+		for dir in "${lock_dirs[@]}"; do
+			lock="$dir/$f.lock"
+			[ -e "$lock" ] || continue
+			# Holders are matched by the path their fd resolves to.
+			for pid in $(lock_holders "$(readlink -f "$lock")"); do
+				owner_profile=$(proc_profile "$pid")
+				[ -n "$me" ] && [ "$owner_profile" = "$me" ] && continue
+				foreign[$pid]="${owner_profile:-unknown}"
+			done
 		done
 	done
 	[ ${#foreign[@]} -gt 0 ] || return 0

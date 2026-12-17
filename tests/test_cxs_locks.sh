@@ -65,4 +65,24 @@ grep -q "STUB ccsx resume --yolo $P" <<<"$out" || fail "answer y did not resume"
 sleep 0.3
 ! alive "$h" || fail "answer y left the holder running" "$out"
 
+# Layout without CODEX_SHARED_SESSIONS, as in the calico container: the profiles' sessions/ link to
+# ~/.codex/sessions and each profile keeps its own thread-writer-locks/. The picker must follow
+# the links, and a lock in another profile's own directory must still be found.
+unset CODEX_SHARED_SESSIONS
+C="$T/home"
+mkdir -p "$C/.codex/sessions" "$C/.ccs/codex-instances/me/thread-writer-locks" \
+	"$C/.ccs/codex-instances/otherprof/thread-writer-locks"
+cp "$D"/rollout-*.jsonl "$C/.codex/sessions/"
+ln -s "$C/.codex/sessions" "$C/.ccs/codex-instances/me/sessions"
+ln -s "$C/.codex/sessions" "$C/.ccs/codex-instances/otherprof/sessions"
+touch "$C/.ccs/codex-instances/otherprof/thread-writer-locks/$S.lock"
+hold "$C/.ccs/codex-instances/otherprof/thread-writer-locks/$S.lock"
+h="${holders[2]}"
+out=$(HOME="$C" bash "$CXS" resume -l 2>&1) || fail "picker list failed in the per-profile layout" "$out"
+[ "$(grep -c . <<<"$out")" = 3 ] || fail "picker did not follow the sessions links (want 3 threads)" "$out"
+if out=$(HOME="$C" CCS_CODEX_PROFILE=me bash "$CXS" resume "$P" </dev/null 2>&1); then
+	fail "lock in another profile's own directory did not block" "$out"
+fi
+grep -q "pid $h  profile otherprof" <<<"$out" || fail "holder in per-profile lock dir not reported" "$out"
+
 echo "PASS cxs-locks"

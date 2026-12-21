@@ -60,6 +60,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"$HOME/.claude/hooks/no-shell-file-write.py\" ] && python3 -I \"$HOME/.claude/hooks/no-shell-file-write.py\" || true",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "statusLine": {

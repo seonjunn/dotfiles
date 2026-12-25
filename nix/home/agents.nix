@@ -14,7 +14,7 @@ let
 in
 {
   # The executable is pinned too; account/session data stays outside the store.
-  home.packages = [ (pkgs.callPackage ../packages/ccs { }) (pkgs.callPackage ../packages/codex { }) ];
+  home.packages = [ (pkgs.callPackage ../packages/ccs { }) (pkgs.callPackage ../packages/codex { }) (pkgs.callPackage ../packages/beads { }) ];
 
   home.file = {
     ".claude/statusline.py".source = cfg + "/claude/statusline.py";

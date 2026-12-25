@@ -35,7 +35,7 @@ NIXPROFILE=${NIXPROFILE:-}
 
 if [ -z "$NIXPROFILE" ]; then
 	missing=""
-	for opt in FISH TMUX FZF RIPGREP GUM EZA ZOXIDE UV NODE CODEX CCS; do
+	for opt in FISH TMUX FZF RIPGREP GUM EZA ZOXIDE UV NODE CODEX CCS BEADS; do
 		[ -n "${!opt:-}" ] || missing="$missing ${opt,,}"
 	done
 	[ -z "$missing" ] || die "no release given for:$missing. bin/devc passes them from ~/.config/devc/config.json (dotfiles nix/home/devcontainer.nix)"
@@ -84,6 +84,7 @@ else
 		"eza|$gh/eza-community/eza/releases/download/v$EZA/eza_$A-unknown-linux-$LIBC.tar.gz|eza"
 		"zoxide|$gh/ajeetdsouza/zoxide/releases/download/v$ZOXIDE/zoxide-$ZOXIDE-$A-unknown-linux-musl.tar.gz|zoxide"
 		"uv|$gh/astral-sh/uv/releases/download/$UV/uv-$A-unknown-linux-gnu.tar.gz|uv uvx"
+		"beads|$gh/gastownhall/beads/releases/download/v$BEADS/beads_${BEADS}_linux_$GOARCH.tar.gz|bd"
 	)
 	for row in "${TOOLS[@]}"; do
 		IFS='|' read -r name url progs <<<"$row"
@@ -153,6 +154,7 @@ else
 	check "$PREFIX/node/bin/node" "$NODE"
 	check codex "$CODEX"
 	check ccs "$CCS"
+	check bd "$BEADS"
 	FISH_BIN=$PREFIX/bin/fish
 fi
 
@@ -310,7 +312,7 @@ rm -rf /var/lib/apt/lists/*
 		echo "tools=$NIXPROFILE"
 	else
 		echo "tools=image"
-		for opt in FISH TMUX FZF RIPGREP GUM EZA ZOXIDE UV NODE CODEX CCS; do echo "${opt,,}=${!opt}"; done
+		for opt in FISH TMUX FZF RIPGREP GUM EZA ZOXIDE UV NODE CODEX CCS BEADS; do echo "${opt,,}=${!opt}"; done
 	fi
 } >"$PREFIX/versions"
 say "done: $(tr '\n' ' ' <"$PREFIX/versions")"

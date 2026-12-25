@@ -30,6 +30,7 @@ in
       node = pkgs.${builtins.head packages.runtime.names}.version;
       codex = npmPin "codex" "@openai/codex";
       ccs = npmPin "ccs" "@kaitranntt/ccs";
+      beads = (readJSON ../packages/beads/release.json).version;
     };
     inherit (config.dotfiles.devcontainer) orcaPorts;
     dotfiles = {

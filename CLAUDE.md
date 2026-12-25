@@ -69,19 +69,19 @@ Fish has two sources. Home Manager machines get `nix/home/fish.nix` with aliases
 | Codex | the whole tree linked at `~/.agents/skills` |
 | Claude app (web/mobile/desktop) | manual upload of a `.skill` archive built by `bin/skill-pack` |
 
-With setup.sh the first two are live symlinks: edit a file and it takes effect. With Home Manager they follow the next switch. **The app does neither.** An uploaded `.skill` is a snapshot; the app's copy stops tracking the source the moment it lands.
+With setup.sh the first two are live symlinks: edit a file and it takes effect. With Home Manager they follow the next switch. **The app does neither.** An uploaded `.skill` is a snapshot; the app's copy stops tracking the source the moment it lands. It also reaches Claude Code sessions signed in to that account (`~/.claude/skills/synced/`, listed as `anthropic-skills:<name>`) beside the linked copy, so a stale upload shows up as a second, older skill with the same name.
 
 To update the app after changing a skill:
 
 ```sh
-skill-pack session-export        # writes ~/Downloads/session-export.skill
+skill-pack paper-review        # writes ~/Downloads/paper-review.skill
 ```
 
 Then in the app: Settings → Capabilities → Skills → delete the old entry → upload the new archive. `skill-pack` with no arguments packs every skill; `-l` lists them, `-o DIR` changes the output directory.
 
 Write skills to work in both environments rather than forking per consumer — branch inside `SKILL.md` on what differs (filesystem paths, available tools) so one file serves all three.
 
-Current skills: `meeting-deck/`, `paper-review/`, `session-export/`.
+Current skills: `experiment-rigor/`, `paper-review/`.
 
 ## Bootstrap order (setup.sh)
 

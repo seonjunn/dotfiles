@@ -23,6 +23,7 @@ in
     ".agents/skills".source = cfg + "/agents/skills";
     ".ipython/profile_default/ipython_config.py".source = cfg + "/ipython/profile_default/ipython_config.py";
   }
+  // linkEach ".claude/rules" (cfg + "/claude/rules")
   // linkEach ".claude/skills" (cfg + "/agents/skills")
   // linkEach ".claude/commands" (cfg + "/claude/commands")
   // linkEach ".claude/agents" (cfg + "/claude/agents");

@@ -54,7 +54,7 @@ def main():
     if not lines:
         return
     text = ("자동 메모리 수신함: 이 프로젝트의 메모리 폴더에 아직 레포 파일로 옮기지 않은 메모리가 있다. "
-            + "; ".join(lines) + ". 원본은 사용자가 볼 수 있는 레포 파일이다(전역 규칙 Memory 절, infra agents/README.md). "
+            + "; ".join(lines) + ". 원본은 사용자가 볼 수 있는 레포 파일이다(전역 규칙 5절, infra agents/README.md). "
             "지금 일을 끊지 말고, 자연스러운 때에 사용자에게 한 번 알리고 어디로 옮길지 제안한다. "
             "옮긴 뒤 메모리 폴더에는 한 줄 포인터 MEMORY.md만 남긴다.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}},

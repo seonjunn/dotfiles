@@ -15,6 +15,8 @@ run_claude() {
     run ln -sf "$SETUP_DOTFILES_DIR/config/claude/statusline.py" "$SETUP_HOME/.claude/statusline.py"
     run mkdir -p "$SETUP_HOME/.claude/hooks"
     run ln -sf "$SETUP_DOTFILES_DIR/config/claude/hooks/memory-inbox.py" "$SETUP_HOME/.claude/hooks/memory-inbox.py"
+    run mkdir -p "$SETUP_HOME/.claude/rules"
+    run ln -sf "$SETUP_DOTFILES_DIR/config/claude/rules/pstack-models.md" "$SETUP_HOME/.claude/rules/pstack-models.md"
 
     # settings.json: a real file (not a symlink) so ~/.claude is never a symlink target
     # inside a git repo, which triggers Claude Code's circular-symlink detection.

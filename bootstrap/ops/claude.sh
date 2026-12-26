@@ -16,13 +16,16 @@ run_claude() {
     run mkdir -p "$SETUP_HOME/.claude/hooks"
     run ln -sf "$SETUP_DOTFILES_DIR/config/claude/hooks/memory-inbox.py" "$SETUP_HOME/.claude/hooks/memory-inbox.py"
 
-    # settings.json: copy (not symlink) so ~/.claude is never a symlink target
+    # settings.json: a real file (not a symlink) so ~/.claude is never a symlink target
     # inside a git repo, which triggers Claude Code's circular-symlink detection.
-    # Remove any existing symlink before copying (cp fails if src and dst resolve to the same file).
+    # Claude Code and other tools write their own keys into it (/model, autoMode, marketplaces,
+    # hooks), so merge the managed keys in as Home Manager does (settings-merge.py) instead of
+    # replacing the file. The merge also turns a leftover symlink into a real file.
     # A machine with ~/.claude/settings.host.json builds settings.json with `claude-settings apply`; leave it.
     if [ ! -e "$SETUP_HOME/.claude/settings.host.json" ]; then
-      run rm -f "$SETUP_HOME/.claude/settings.json"
-      run cp "$SETUP_DOTFILES_DIR/config/claude/settings.json" "$SETUP_HOME/.claude/settings.json"
+      run python3 -I "$SETUP_DOTFILES_DIR/nix/home/settings-merge.py" "claude settings" \
+        "$SETUP_DOTFILES_DIR/config/claude/settings.json" "$SETUP_HOME/.claude/settings.json" \
+        "$SETUP_HOME/.local/state/dotfiles/claude-settings.json"
     fi
 
     # commands/agents/skills: real directories with per-entry symlinks inside.

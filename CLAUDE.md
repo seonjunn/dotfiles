@@ -55,7 +55,7 @@ Fish has two sources. Home Manager machines get `nix/home/fish.nix` with aliases
 | tmux | `~/.config/tmux/tmux.conf` (`programs.tmux`) | `~/.tmux.conf` → `config/tmux/.tmux.conf` |
 | `~/.ipython/profile_default` | config file linked | symlink → `config/ipython/profile_default` |
 | `~/.claude/statusline.py` | linked (`nix/home/agents.nix`) | symlink → `config/claude/statusline.py` |
-| `~/.claude/settings.json` | managed keys merged in on each switch (`settings-merge.py`); Claude's own keys stay | copied, not symlinked (Claude Code's circular-symlink detection) |
+| `~/.claude/settings.json` | managed keys merged in on each switch (`settings-merge.py`); Claude's own keys stay | merged by the same `settings-merge.py` (state in `~/.local/state/dotfiles/`); a real file, never a symlink (Claude Code's circular-symlink detection) |
 | `~/.claude/{commands,agents,skills}/` | real directories, one link per entry | same |
 | `~/.agents/skills` | linked | symlink → `config/agents/skills` |
 

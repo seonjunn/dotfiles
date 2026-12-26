@@ -58,8 +58,10 @@ if [ -d "$AGENTS" ]; then
 else
 	say "no ~/.agents volume: agent state stays in this container and a rebuild loses it" >&2
 fi
-[ "$(git -C "$DOTFILES" remote get-url origin)" = https://github.com/seonjunn/dotfiles ] &&
-	git -C "$DOTFILES" remote set-url origin git@github.com:seonjunn/dotfiles.git
+# origin stays the https address devc cloned from: a container holds no SSH key, only the agent an open ssh login
+# forwards, so over SSH a pull or push fails once that login ends. The repo is public to read; a push uses gh's login.
+[ "$(git -C "$DOTFILES" remote get-url origin)" = git@github.com:seonjunn/dotfiles.git ] &&
+	git -C "$DOTFILES" remote set-url origin https://github.com/seonjunn/dotfiles.git
 
 # Tools come from the Feature only. Without it the setup.sh steps below would install a second copy. When devc
 # creates a container that is an error; on a later pull (--pull, infra-update's PULL_TARGETS) the container may

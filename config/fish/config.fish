@@ -42,6 +42,20 @@ end
 # ssh agent: the fixed path an ssh login points at the agent it forwarded (dev containers: the Feature's
 # /etc/ssh/sshrc), so tmux panes outlive the session that started them. Only while it leads to a live agent:
 # a VS Code terminal keeps the agent VS Code gave it.
+# In a dev container an open terminal follows the logins: when its agent is gone, bin/ssh-agent-relink looks for a
+# login that is still open, before each command. (A login that was cut off can leave its socket behind, named after
+# its process: agent.<pid>.) An Orca terminal is no ssh login, so the path is all it has.
+if test -d /opt/personal; and status is-interactive
+	ssh-agent-relink
+	function __ssh_agent_check --on-event fish_preexec
+		set -l link $HOME/.ssh/agent.sock
+		test "$SSH_AUTH_SOCK" != $link; and test -S "$SSH_AUTH_SOCK"; and return # an agent of its own
+		set -gx SSH_AUTH_SOCK $link
+		set -l sock (path resolve $link)
+		test -S "$sock"; and test -d /proc/(string replace -r '.*\.' '' $sock); and return
+		ssh-agent-relink
+	end
+end
 if test -S $HOME/.ssh/agent.sock
 	set -gx SSH_AUTH_SOCK $HOME/.ssh/agent.sock
 end

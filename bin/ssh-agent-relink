@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# In a dev container: point ~/.ssh/agent.sock at the agent of an ssh login that is still open. /etc/ssh/sshrc (the
+# Feature) points it at the newest login only, so it is dead once that login ends, also while an older one is open.
+# The shells run this when the link is dead, and once when they start (config/fish/config.fish,
+# config/bash/ssh-agent.sh). No login open: the link stays as it is, and the exit status is 1.
+set -uo pipefail
+link=$HOME/.ssh/agent.sock
+tmp=${SSH_AGENT_RELINK_TMP:-/tmp} # the tests' own sockets
+
+# sshd names a login's socket after its own process, /tmp/ssh-XXXXXXXXXX/agent.<pid>. An ssh-agent somebody started
+# here uses the same pattern with a pid that is not sshd's: not a login, never taken. A login that was cut off can
+# leave its socket behind: the file alone says nothing.
+open_login() {
+	local comm
+	read -r comm 2>/dev/null <"/proc/${1##*.}/comm" && case $comm in sshd | sshd-session) ;; *) false ;; esac
+}
+current=$(readlink -f -- "$link" 2>/dev/null)
+socks=()
+[ -S "$current" ] && socks=("$current")
+while IFS= read -r sock; do
+	[ -S "$sock" ] && [ -O "$sock" ] && [ "$sock" != "$current" ] && open_login "$sock" && socks+=("$sock")
+done < <(ls -dt -- "$tmp"/ssh-*/agent.* 2>/dev/null) # newest first
+
+point() { # through a rename, so a shell that looks meanwhile never finds no link
+	[ "$1" = "$current" ] && return 0
+	ln -s -- "$1" "$link.$$" && mv -fT -- "$link.$$" "$link"
+}
+
+# One open login: no choice to make, and asking its agent is a round trip to the machine that holds the key.
+[ ${#socks[@]} -eq 0 ] && exit 1
+if [ ${#socks[@]} -eq 1 ] && open_login "${socks[0]}"; then point "${socks[0]}"; exit; fi
+for sock in "${socks[@]}"; do # the first that answers and holds a key
+	if SSH_AUTH_SOCK=$sock timeout 3 ssh-add -l >/dev/null 2>&1; then point "$sock"; exit; fi
+done
+exit 1

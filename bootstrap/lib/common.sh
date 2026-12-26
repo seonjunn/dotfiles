@@ -180,6 +180,24 @@ link_shared_skills() {
   run ln -sf "$SETUP_DOTFILES_DIR/config/agents/skills" "$target_dir"
 }
 
+# The global rules every agent reads (config/agents/global.md) at $1: ~/.claude/CLAUDE.md or ~/.codex/AGENTS.md.
+# This repo is public, so a few lines are in a private file that infra copies to ~/.claude/rules/private.md. A file
+# that is there already may be the older whole version: without the private file, linking over it would lose those
+# lines, so it stays until the private file is there, and is then moved aside, never overwritten.
+link_global_rules() {
+  local src="$SETUP_DOTFILES_DIR/config/agents/global.md" dst="$1"
+  [ "$dst" -ef "$src" ] && return 0
+  if [ -e "$dst" ] && [ ! -e "$SETUP_HOME/.claude/rules/private.md" ]; then
+    echo "  $dst stays: ~/.claude/rules/private.md is not here yet"
+    return 0
+  fi
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    run mv -n "$dst" "$dst.before-dotfiles-$(date +%Y%m%d)"
+  fi
+  run mkdir -p "$(dirname "$dst")"
+  run ln -s "$src" "$dst" # no -f: fails when the old file could not be moved aside
+}
+
 # arxiv-mcp-server at the version and hashes pinned in nix/packages/arxiv, exposed as ~/.local/bin/arxiv-mcp-server.
 # Home Manager does the same with the same script (nix/home/uv.nix), so skip it there.
 install_shared_mcp_servers() {

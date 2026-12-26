@@ -10,8 +10,8 @@ run_claude() {
 
   run mkdir -p "$SETUP_HOME/.claude"
   # Home Manager links these files on HM machines (dotfiles nix/home/agents.nix, decision D30 in infra).
-  # ~/.claude/CLAUDE.md (global instructions) is the user's own; this repo does not ship one.
   if ! hm_active; then
+    link_global_rules "$SETUP_HOME/.claude/CLAUDE.md"
     run ln -sf "$SETUP_DOTFILES_DIR/config/claude/statusline.py" "$SETUP_HOME/.claude/statusline.py"
     run mkdir -p "$SETUP_HOME/.claude/hooks"
     run ln -sf "$SETUP_DOTFILES_DIR/config/claude/hooks/memory-inbox.py" "$SETUP_HOME/.claude/hooks/memory-inbox.py"

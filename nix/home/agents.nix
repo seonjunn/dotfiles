@@ -1,8 +1,8 @@
 # Settings, commands and skills for coding agents (Claude Code, Codex), and the IPython profile.
 # Files are linked. ~/.claude/settings.json is Claude's own (it writes /model, "always allow", ...),
 # so each switch merges config/claude/settings.json into it instead (settings-merge.py).
-# Session state stays the tools' own. The global instructions (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md) are the
-# user's own: not shipped here.
+# Session state stays the tools' own. The global rules (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md) are
+# config/agents/global.md; their private lines are infra's (~/.claude/rules/private.md).
 # ~/.claude/{skills,commands,agents} stay real directories with one link per entry, so local
 # additions (e.g. a synced skill) live next to these.
 { lib, pkgs, ... }:
@@ -17,6 +17,8 @@ in
   home.packages = [ (pkgs.callPackage ../packages/ccs { }) (pkgs.callPackage ../packages/codex { }) (pkgs.callPackage ../packages/beads { }) ];
 
   home.file = {
+    ".claude/CLAUDE.md".source = cfg + "/agents/global.md";
+    ".codex/AGENTS.md".source = cfg + "/agents/global.md";
     ".claude/statusline.py".source = cfg + "/claude/statusline.py";
     ".claude/hooks/memory-inbox.py".source = cfg + "/claude/hooks/memory-inbox.py";
     ".claude/hooks/no-shell-file-write.py".source = cfg + "/claude/hooks/no-shell-file-write.py";

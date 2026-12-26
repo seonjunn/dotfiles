@@ -13,9 +13,9 @@ run_codex() {
     run npm i -g "@openai/codex@$(codex_version)"
   fi
 
-  # ~/.codex/AGENTS.md (global instructions) is the user's own; this repo does not ship one.
   if ! hm_active; then # Home Manager links these on HM machines
     run mkdir -p "$SETUP_HOME/.codex" "$SETUP_HOME/.agents"
+    link_global_rules "$SETUP_HOME/.codex/AGENTS.md"
     link_shared_skills "$SETUP_HOME/.agents/skills"
   fi
   install_shared_mcp_servers

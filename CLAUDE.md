@@ -32,8 +32,8 @@ Fish has two sources. Home Manager machines get `nix/home/fish.nix` with aliases
 | `config/fish/` | Fish config and functions |
 | `config/vim/`, `config/tmux/` | Vim and tmux config |
 | `config/bash/` | Bash config |
-| `config/claude/` | Claude Code settings, statusline, commands, agents, and `rules/pstack-models.md` (which model each pstack role uses). Global instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) are the user's own and not shipped here |
-| `config/agents/` | Agent skills shared by Claude Code and Codex |
+| `config/claude/` | Claude Code settings, statusline, commands, agents, and `rules/pstack-models.md` (which model each pstack role uses). |
+| `config/agents/` | What Claude Code and Codex share: the skills, and the global rules (`global.md`). This repo is public: rules that name machines, places or people go to infra `agents/private.md`, which infra copies to `~/.claude/rules/private.md` |
 | `config/ipython/` | IPython profile |
 | `config/vscode/` | VS Code settings and keybindings (Home Manager `homeModules.vscode`) |
 | `config/desktop/`, `config/desktop-seed/` | i3 desktop configs, and fcitx5 settings seeded once (Home Manager `homeModules.desktop`) |
@@ -57,6 +57,7 @@ Fish has two sources. Home Manager machines get `nix/home/fish.nix` with aliases
 | `~/.claude/statusline.py` | linked (`nix/home/agents.nix`) | symlink → `config/claude/statusline.py` |
 | `~/.claude/settings.json` | managed keys merged in on each switch (`settings-merge.py`); Claude's own keys stay | merged by the same `settings-merge.py` (state in `~/.local/state/dotfiles/`); a real file, never a symlink (Claude Code's circular-symlink detection) |
 | `~/.claude/{commands,agents,skills,rules}/` | real directories, one link per entry | same |
+| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | linked | symlink → `config/agents/global.md`; an existing file stays until `~/.claude/rules/private.md` is there, then is moved aside |
 | `~/.agents/skills` | linked | symlink → `config/agents/skills` |
 
 ## Skills

@@ -30,11 +30,13 @@ short.
 
 ## 3. Decisions one at a time
 
-End a substantive reply with **결정할 것**. Decide self-evident things yourself and report them in one
-line. Bring the owner one decision at a time: the one that matters most and comes first in
-dependency order, with its background, the options, and a recommendation. Number every question in
-the reply and label each question's options with letters (1A, 1B, 2A), so the owner can answer with
-one label. Keep the rest in a file, not in the reply. A question is not approval.
+End a substantive reply with **결정할 것**. Where a repository's own rules name a place for questions to
+the owner, file the question there: 결정할 것 then says only which document has it, or that there is none,
+and offers no options. Elsewhere the reply itself asks, as follows. Decide self-evident things yourself
+and report them in one line. Bring the owner one decision at a time: the one that matters most and
+comes first in dependency order, with its background, the options, and a recommendation. Number every
+question in the reply and label each question's options with letters (1A, 1B, 2A), so the owner can
+answer with one label. Keep the rest in a file, not in the reply. A question is not approval.
 
 ## 4. The owner approves what leaves, what is deleted and what private data is read
 

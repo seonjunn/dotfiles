@@ -1,0 +1,15 @@
+Claude Code does not read these files through a symbolic link: it fetches the list again and writes
+a real file, which the next start of ccs takes for a newer shared copy, backs up twice and links again.
+Keep them local to the instance. From kaitranntt/ccs pull request 1870; drop this once a release has it.
+--- a/dist/management/shared-manager/types.js
++++ b/dist/management/shared-manager/types.js
+@@ -57,6 +57,9 @@
+ exports.INSTANCE_LOCAL_PLUGIN_METADATA_FILES = new Set([
+     'known_marketplaces.json',
+     '.last_inuse_sweep',
++    'plugin-directory-cache-v2.json',
++    'plugin-directory-bindings.json',
++    'up-to-date-pins.json',
+ ]);
+ /**
+  * Advanced continuity artifacts linked per context group when the account

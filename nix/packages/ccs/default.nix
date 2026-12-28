@@ -33,6 +33,7 @@ buildNpmPackage {
     runHook preInstall
     mkdir -p "$out/lib" "$out/bin"
     cp -r node_modules "$out/lib/"
+    patch -F0 -p1 -d "$out/lib/node_modules/@kaitranntt/ccs" < ${./plugin-directory-files-stay-local.patch}
     for spec in \
       ccs:ccs.js \
       ccs-droid:bin/droid-runtime.js \
